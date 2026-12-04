@@ -198,8 +198,8 @@ def generate_categories(out_dir, batch_dir):
 def generate_products(batch_dir, category_ids, reference_now, n=500):
     rows = []
     product_ids, product_skus = [], {}
-    launch_start = reference_now - timedelta(days=2 * 365)
-    launch_end = reference_now - timedelta(days=30)
+    launch_start = reference_now
+    launch_end = reference_now + timedelta(days=335)
     for _ in range(n):
         pid = seeded_uuid()
         brand = random.choice(BRANDS)
@@ -228,8 +228,8 @@ def generate_products(batch_dir, category_ids, reference_now, n=500):
 def generate_customers(batch_dir, reference_now, n=5000):
     events = []
     customer_ids = []
-    reg_start = reference_now - timedelta(days=3 * 365)
-    reg_end = reference_now - timedelta(days=30)
+    reg_start = reference_now
+    reg_end = reference_now + timedelta(days=335)
     for _ in range(n):
         cid = seeded_uuid()
         reg_date = fake.date_time_between(start_date=reg_start, end_date=reg_end)
@@ -254,12 +254,13 @@ def generate_orders_and_items(batch_dir, customer_ids, product_ids, product_skus
     order_events, item_events = [], []
     order_ids = []
     order_customer, order_status = {}, {}
-    order_start = reference_now - timedelta(days=365)
+    order_start = reference_now
+    order_end = reference_now + timedelta(days=365)
  
     for _ in range(n_orders):
         oid = seeded_uuid()
         cid = random.choice(customer_ids)
-        order_date = fake.date_time_between(start_date=order_start, end_date=reference_now)
+        order_date = fake.date_time_between(start_date=order_start, end_date=order_end)
         final_status = random.choices(
             ORDER_STATUS_FLOW[1:] + ORDER_STATUS_TERMINAL_BRANCHES,
             weights=[10, 15, 55, 10, 10],
@@ -312,9 +313,10 @@ def generate_orders_and_items(batch_dir, customer_ids, product_ids, product_skus
  
 def generate_clickstream(batch_dir, customer_ids, product_ids, order_ids, reference_now, n_events=180000, batch_num=0):
     events = []
-    event_start = reference_now - timedelta(days=365)
+    event_start = reference_now
+    event_end = reference_now + timedelta(days=365)
     for _ in range(n_events):
-        event_time = fake.date_time_between(start_date=event_start, end_date=reference_now)
+        event_time = fake.date_time_between(start_date=event_start, end_date=event_end)
         event_type = random.choices(EVENT_TYPES, weights=[35, 25, 12, 4, 6, 8, 10])[0]
         known_customer = random.random() < 0.55
         event = {
@@ -334,7 +336,7 @@ def generate_clickstream(batch_dir, customer_ids, product_ids, order_ids, refere
  
 def generate_inventory(batch_dir, product_ids, product_skus, reference_now, days=30, batch_num=0):
     rows = []
-    end_date = reference_now.date()
+    end_date = (reference_now + timedelta(days=365)).date()
     for day_offset in range(days):
         snapshot_date = end_date - timedelta(days=day_offset)
         for pid in product_ids:
@@ -531,7 +533,7 @@ def generate_incremental_batch(output_dir, state, batch_num, reference_now, scal
         current = order_status[oid]
         next_status = ORDER_STATUS_FLOW[min(ORDER_STATUS_FLOW.index(current) + 1, len(ORDER_STATUS_FLOW) - 1)] \
             if current in ORDER_STATUS_FLOW else current
-        update_ts = reference_now - timedelta(days=random.randint(0, 6), hours=random.randint(0, 23))
+        update_ts = reference_now + timedelta(days=random.randint(0, 6), hours=random.randint(0, 23))
         status_update_events.append(cdc_event("u", {
             "order_id": oid, "order_status": next_status,
             "updated_at": update_ts.isoformat(),
