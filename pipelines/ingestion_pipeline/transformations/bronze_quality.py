@@ -47,14 +47,7 @@ correct. See the Locked Decisions Document for the full remediation pattern.
 from pyspark import pipelines as dp
 from pyspark.sql.functions import expr
 
-def quarantine_rule(rules):
-    """Build one SQL boolean expression: true when the row fails at least one rule.
-
-    Each rule value is a predicate that is true when the row is valid; a row
-    fails that rule when the predicate is false or NULL. Negating each rule's
-    predicate and OR-ing them yields true when at least one rule fails.
-    """
-    return " OR ".join(f"NOT ({predicate})" for predicate in rules.values())
+from bronze_quality_logic import quarantine_rule
 
 
 # ---------------------------------------------------------------------------
